@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title> In-Memory Custom Engine Dashboard</title>
+        <link rel="stytlesheet" href="style.css">
+
+    </head>
+    <body>
+        <header>
+            <h1> In-Memory Custom Cache Structural Analysis Console</h1>
+        </header>
+        <main>
+            <section class="action-grid">
+                <div class="card">
+                    <h3>Set/Upsert Element</h3>
+                    <input type="text" id="set-key" placeholder="key Name (e.g., user_1)">
+                    <input type="text" id="set-value" placeholder="Value Body">
+                    <input type="number" id="set-ttl" palceholder="TTL (seconds - optional)">
+                    <button onclick="writeToCache()">Store Data Cell</button>
+                </div>
+                <div class="card">
+                    <h3>Get/Retrive Element</h3>
+                    <input type="text" id="get-key" palceholder="Enterr Target Key">
+                    <button onclick="readFromCache()">Query Memory Map</button>
+                </div>
+            </section>
+            <section class="visualizer-box">
+                <h2>Live Structural Cache Layout Node Pipeline (<span id="policy-label">LRU</span>Engine</h2>
+                <p>System capacity limit rule profile constraint threshold: <span id="capacity-label">5</span> memory cells max.</p>
+                <div id="node-pipeline" class="pipeline-constainer">Awaiting diagnostics signals...</div>
+            </section>
+        </main>
+        <script>
+            const API_BASE = "http://127.0.0";
+            async function updateDiagnosticsUI() {
+                try {
+                    const res = await fetch(`${API_BASE}/dianostics/state`);
+                    const data = await res.json();
+                    document.getElementById('policy-label').innerText = data.policy;
+                    document.getElementById('capacit-label').innerText = data.capacity;
+                    const container = document.getElementById('node-pipeline');
+                    container.innerHTML = '';
+                    if(data.items.length === 0){
+                        container.innerHTML = '<di4v> class=empty-msg'>Cahce memory space completely clean. Input elements above</div>;
+                        return;
+                    }
+                    data.items.forEach(item => {
+                        container.innerHTML += `
+                            <div class="node-block ${item.expired ? 'expired-style': ''}">
+                                <div class="node-header">${item.key}</div>
+                                <div class="node-body">${item.value}</div>
+                                <div class="node-meta">Freq: ${item.frequency}</div>
+                                <div class="node-footer">${item.ttl === 'Persistent'? '' : item.ttl + 's rem'}</div>
+                            </div>
+                        `;
+                    })                       
+                    } catch (err) {
+                        console.error("System sync anomly trace:", err);
+                    }
+                }
+                async function writeToCache(){
+                    const key = document.getElementById('set-key').value;
+                    const value = document.getElementById('set-value').value;
+                    const ttlInput = document.getElementById('set-ttl').value;
+                    const ttl = ttlInput ? parseInt(ttlInput) : null;
+                    if(!key || !value) return alert ("Key and value inputa are mandatory fields.");
+                    await fetch(`${API_BASE}/`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body:JSON.stringify({key, value, ttl})
+                    });
+                    updateDiagnosticsUI();
+                }
+                async function readFromCache(){
+                    const key = document.getElementById('get.key').value;
+                    const output = document.getElementById('quer-result');
+                    if(!key) return alert("Target lookup pointer query key required.");
+                    const res = await fetch(`${API_BASE}/${key}`);
+                    if(res.status ===404) {
+                        output.className = "output-sub text-danger";
+                        output.innerText =`Cache Hit Value resolved successfully -> [${data.value}]`;
+                    }
+                    updateDiagnosticsUI();
+                }
+                // Continual execution polling cycle providing real-time data tracing simulation views
+                setInterval(updateDiagnosticsUI, 1000);
+                window.onload = updateDiagnosticsUI;
+        </script>
+    </body>
+</html>
